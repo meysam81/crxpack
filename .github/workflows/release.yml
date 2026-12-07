@@ -30,7 +30,8 @@ permissions: {}
 
 jobs:
   release:
-    if: github.repository == 'meysam81/crxpack'
+    # !cancelled(): a skip in the caller's needs chain must not skip the release.
+    if: ${{ !cancelled() && github.repository == 'meysam81/crxpack' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
