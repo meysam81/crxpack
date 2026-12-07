@@ -40,7 +40,7 @@ repos:
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
     hooks:
       - id: gitleaks
-  - repo: https://github.com/dnephin/pre-commit-golang
+  - repo: https://github.com/dnephin/pre-commit-golang # zizmor: ignore[archived-uses]
     rev: fb24a639f7c938759fe56eeebbb7713b69d60494 # frozen: v0.5.1
     hooks:
       - id: go-fmt
