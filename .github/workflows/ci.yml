@@ -10,7 +10,9 @@ on:
     branches:
       - main
 
-# A new push to a PR replaces its running checks; main keeps every run (release-please reads it).
+# A new push to a PR replaces its running checks. On main a running workflow
+# finishes; a newer push replaces one still waiting, and release-please
+# catches up on the next run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -84,7 +86,10 @@ jobs:
       - name: The binary reports its version
         run: |
           bin=$(find dist -path '*linux_amd64*' -name crxpack -type f | head -n 1)
-          "$bin" -version
+          got=$("$bin" -version)
+          want=$(jq -r .version dist/metadata.json)
+          echo "crxpack -version: $got, want $want"
+          [ "$got" = "$want" ]
 
   lint-workflows:
     runs-on: ubuntu-latest
@@ -112,7 +117,8 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      # release-please reads the squash-merge commit, which is the PR title
+      # release-please reads the squash commit: the PR title, or for a one-commit
+      # PR that commit's own message (commitlint checks it locally)
       - name: Conventional PR title
         uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6.1.1
         env:
@@ -157,10 +163,12 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   # Its own workflow file on purpose: the keyless signature names that file as
-  # the signer. See .github/workflows/release.yml.
+  # the signer. See .github/workflows/release.yml. `!cancelled()`: pr-title is
+  # skipped on a push, and without a status function that skip reaches this job
+  # through the needs chain and skips the release.
   release:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
     permissions:
       contents: write
       id-token: write

@@ -27,9 +27,10 @@ Download a release, then check it before running it:
 cosign verify-blob --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity https://github.com/meysam81/crxpack/.github/workflows/release.yml@refs/heads/main \
+  --certificate-github-workflow-repository meysam81/crxpack \
   checksums.txt
 sha256sum --ignore-missing -c checksums.txt
-gh attestation verify crxpack_*.tar.gz --repo meysam81/crxpack
+gh attestation verify crxpack_<version>_<os>_<arch>.tar.gz --repo meysam81/crxpack
 ```
 
 Or build it from source: `go install github.com/meysam81/crxpack@latest`.

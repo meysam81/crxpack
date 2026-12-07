@@ -5,14 +5,17 @@
 # every file in checksums.txt.
 #
 # Its own file, not a job in ci.yml: a keyless certificate names the workflow
-# FILE as the signer (job_workflow_ref), so only this file can mint
+# FILE as the signer (job_workflow_ref):
 #
 #   https://github.com/meysam81/crxpack/.github/workflows/release.yml@refs/heads/main
 #
-# which meysam81/extension-publish's install-crxpack.sh requires. The ref is
-# the calling run's (refs/heads/main, the push that merged the release PR), not
-# the tag. Never call it from anything but the release, and never give a second
-# job in this file `id-token: write`.
+# The ref is the calling run's (refs/heads/main, the push that merged the
+# release PR), not the tag. Any public repository may call this file and get
+# that same name, so verifiers also pin the calling repository
+# (--certificate-github-workflow-repository meysam81/crxpack), as
+# meysam81/extension-publish's install-crxpack.sh does, and the job refuses to
+# run anywhere else. Never call it from anything but the release, and never
+# give a second job in this file `id-token: write`.
 name: release
 
 on:
@@ -27,6 +30,7 @@ permissions: {}
 
 jobs:
   release:
+    if: github.repository == 'meysam81/crxpack'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -71,6 +75,7 @@ jobs:
           cosign verify-blob --bundle checksums.txt.sigstore.json \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             --certificate-identity https://github.com/meysam81/crxpack/.github/workflows/release.yml@refs/heads/main \
+            --certificate-github-workflow-repository meysam81/crxpack \
             checksums.txt
           sha256sum --ignore-missing -c checksums.txt
       # `gh attestation verify <file> --repo meysam81/crxpack` proves a file was

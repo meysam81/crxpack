@@ -57,6 +57,7 @@ sboms:
 #   cosign verify-blob --bundle checksums.txt.sigstore.json \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
 #     --certificate-identity https://github.com/meysam81/crxpack/.github/workflows/release.yml@refs/heads/main \
+#     --certificate-github-workflow-repository meysam81/crxpack \
 #     checksums.txt
 #   sha256sum --ignore-missing -c checksums.txt
 signs:
