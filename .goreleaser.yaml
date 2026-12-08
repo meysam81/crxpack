@@ -75,7 +75,10 @@ signs:
 release:
   # The release already exists and carries release-please's notes.
   mode: keep-existing
-  replace_existing_artifacts: true
+  # A published release's files never change: callers pin the hash of its
+  # checksums.txt, and a rebuild regenerates the SBOMs that file lists. A
+  # re-run of the release job fails here instead.
+  replace_existing_artifacts: false
 
 changelog:
   disable: true
