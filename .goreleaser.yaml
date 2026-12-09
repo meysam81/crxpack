@@ -8,6 +8,7 @@ project_name: crxpack
 
 before:
   hooks:
+    - go mod download
     - go mod verify
 
 builds:
@@ -16,12 +17,27 @@ builds:
     binary: crxpack
     env:
       - CGO_ENABLED=0
+    # Every OS and architecture the code compiles for; goreleaser drops the
+    # pairs Go has no port for (darwin/386, windows/riscv64, ...).
     goos:
       - linux
       - darwin
+      - windows
+      - freebsd
+      - openbsd
+      - netbsd
     goarch:
       - amd64
       - arm64
+      - "386"
+      - arm
+      - riscv64
+      - ppc64le
+      - s390x
+      - loong64
+    goarm:
+      - "6"
+      - "7"
     flags:
       - -trimpath
     ldflags:
@@ -33,7 +49,9 @@ archives:
   - id: crxpack
     formats:
       - tar.gz
-    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
     files:
       - LICENSE
       - README.md
@@ -42,10 +60,21 @@ checksum:
   name_template: checksums.txt
   algorithm: sha256
 
-# One SPDX document per archive, from syft (installed by the workflow).
+# Source tarball, so the source SBOM below has something to describe.
+source:
+  enabled: true
+  name_template: "{{ .ProjectName }}_{{ .Version }}_source"
+
+# One SPDX document per archive and one for the source tarball, from syft
+# (installed by the workflow).
 sboms:
-  - id: archives
+  - id: archive
     artifacts: archive
+    documents:
+      - "${artifact}.sbom.spdx.json"
+    args: ["$artifact", "--output", "spdx-json=$document"]
+  - id: source
+    artifacts: source
     documents:
       - "${artifact}.sbom.spdx.json"
     args: ["$artifact", "--output", "spdx-json=$document"]
@@ -82,3 +111,36 @@ release:
 
 changelog:
   disable: true
+
+homebrew_casks:
+  - name: crxpack
+    repository:
+      owner: meysam81
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/meysam81/crxpack
+    description: Sign a Chrome extension zip as a CRX3 package. Standard library only; keyless-signed releases.
+    license: Apache-2.0
+    # Homebrew quarantines unsigned binaries on macOS; without this the first
+    # run is blocked by Gatekeeper.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/crxpack"]
+          end
+
+# Binary package for Nix, same model as the brew tap: goreleaser renders
+# pkgs/crxpack/default.nix (fetchurl of the release archives) into
+# meysam81/nur: `nix run github:meysam81/nur#crxpack`. Needs nix-hash on PATH
+# (install-nix-action in the workflows).
+nix:
+  - name: crxpack
+    repository:
+      owner: meysam81
+      name: nur
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/meysam81/crxpack
+    description: Sign a Chrome extension zip as a CRX3 package. Standard library only; keyless-signed releases.
+    license: asl20
+    commit_msg_template: Nix package update for {{ .ProjectName }} version {{ .Tag }}
