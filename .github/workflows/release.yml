@@ -25,6 +25,10 @@ on:
         description: The release tag to build, e.g. v1.2.3
         required: true
         type: string
+    secrets:
+      HOMEBREW_TAP_GITHUB_TOKEN:
+        description: Token for the brew tap and nix repositories (meysam81/homebrew-tap, meysam81/nur)
+        required: false
 
 permissions: {}
 
@@ -60,14 +64,20 @@ jobs:
         uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:
           syft-version: v1.57.2
+      # nix-hash, for the nix package goreleaser pushes to meysam81/nur.
+      - name: Install nix
+        uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
       - name: Build, checksum, sign and attach the archives
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
           # Exact: this job signs what it builds.
           version: "v2.20.3"
-          args: release --clean
+          # Brew and nix publishing start once the HOMEBREW_TAP_GITHUB_TOKEN
+          # secret is set on this repository.
+          args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew,nix' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           GORELEASER_CURRENT_TAG: ${{ inputs.tag }}
       # The identity written out, not derived: a mismatch fails here.
       - name: Verify the signed checksums
